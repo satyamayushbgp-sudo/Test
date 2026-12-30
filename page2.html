@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meri Mahi - Diary</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #141218;
+            background-image: radial-gradient(circle at top, #2a1d24 0%, #0d0c10 100%);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 16px 60px;
+        }
+
+        /* Header */
+        .diary-header {
+            text-align: center;
+            margin-bottom: 24px;
+            width: 100%;
+            max-width: 794px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .diary-header h1 {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 2.4rem;
+            letter-spacing: 2px;
+            color: #ffd6e0;
+            text-shadow: 0 0 18px rgba(255, 117, 143, 0.45);
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.9rem;
+            color: #b8b0b5;
+        }
+
+        .save-badge {
+            font-size: 0.8rem;
+            color: #9be7a8;
+            background: rgba(155, 231, 168, 0.1);
+            border: 1px solid rgba(155, 231, 168, 0.3);
+            padding: 2px 10px;
+            border-radius: 12px;
+        }
+
+        .save-badge.locked {
+            color: #ffb3c1;
+            background: rgba(255, 77, 109, 0.14);
+            border-color: rgba(255, 77, 109, 0.35);
+        }
+
+        .back-home {
+            color: #ffb3c1;
+            text-decoration: none;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed rgba(255, 179, 193, 0.5);
+        }
+
+        .back-home:hover {
+            color: #fff;
+        }
+
+        /* A4 Ruled Diary Page */
+        .page-stage {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            perspective: 1200px;
+        }
+
+        .a4-page {
+            width: 100%;
+            max-width: 794px; /* A4 width at ~96dpi */
+            min-height: 1123px; /* A4 height at ~96dpi */
+            background-color: #fffdf7;
+            border-radius: 4px 12px 12px 4px;
+            box-shadow:
+                -8px 0 18px rgba(0, 0, 0, 0.5),
+                0 15px 40px rgba(0, 0, 0, 0.65),
+                inset 18px 0 25px rgba(139, 90, 43, 0.08);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 40px 44px 36px 76px;
+            color: #2b2320;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+            overflow: hidden;
+        }
+
+        /* Subtle page-turn animation */
+        .a4-page.turning {
+            opacity: 0;
+            transform: rotateY(-8deg) translateX(-16px);
+        }
+
+        /* Red vertical margin line */
+        .a4-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 56px;
+            width: 2px;
+            background-color: rgba(217, 83, 79, 0.55);
+            pointer-events: none;
+        }
+
+        .page-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #d9534f;
+            padding-bottom: 10px;
+            margin-bottom: 18px;
+            font-family: Georgia, serif;
+            color: #5c4b45;
+            font-size: 0.95rem;
+        }
+
+        .page-number-label {
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .date-input {
+            border: none;
+            background: transparent;
+            font-family: Georgia, serif;
+            font-size: 0.95rem;
+            color: #5c4b45;
+            text-align: right;
+            outline: none;
+            width: 180px;
+        }
+
+        /* Ruled writing area */
+        .ruled-textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 620px;
+            border: none;
+            outline: none;
+            resize: none;
+            background-color: transparent;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 31px,
+                #c9daf8 31px,
+                #c9daf8 32px
+            );
+            font-family: 'Segoe Print', 'Comic Sans MS', 'Georgia', cursive, serif;
+            font-size: 1.08rem;
+            line-height: 32px;
+            color: #1f2a44;
+            padding: 0 4px;
+            margin-bottom: 24px;
+        }
+
+        .ruled-textarea::placeholder {
+            color: #a69d98;
+        }
+
+        /* Read-only locked Page 1 note */
+        .locked-note {
+            width: 100%;
+            flex: 1;
+            min-height: 620px;
+            background-color: transparent;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 31px,
+                #c9daf8 31px,
+                #c9daf8 32px
+            );
+            font-family: 'Segoe Print', 'Comic Sans MS', 'Georgia', cursive, serif;
+            font-size: 1.08rem;
+            line-height: 32px;
+            color: #1f2a44;
+            padding: 0 4px;
+            margin-bottom: 24px;
+            white-space: pre-wrap;
+            user-select: none;
+        }
+
+        /* Media attachments inside page */
+        .media-attachments {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .attachment-card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #dfd3c3;
+            border-radius: 8px;
+            padding: 10px;
+            position: relative;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .attachment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #6b5b53;
+            font-weight: 600;
+        }
+
+        .remove-media-btn {
+            background: #ff4d6d;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .remove-media-btn:hover {
+            background: #d90429;
+        }
+
+        .attachment-card img {
+            max-width: 100%;
+            max-height: 340px;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+            object-fit: contain;
+        }
+
+        .attachment-card audio {
+            width: 100%;
+            outline: none;
+        }
+
+        /* Media Toolbar at bottom of page */
+        .media-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 14px;
+            border-top: 1px dashed #cbbba8;
+        }
+
+        .tool-btn {
+            background: #2b2320;
+            color: #fffdf7;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .tool-btn:hover:not(:disabled) {
+            background: #473a35;
+            transform: translateY(-1px);
+        }
+
+        .tool-btn:disabled {
+            background: #b5a9a2;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+        .tool-btn.recording {
+            background: #d90429;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+
+        .limit-hint {
+            font-size: 0.8rem;
+            color: #7c6f68;
+            align-self: center;
+            margin-left: auto;
+        }
+
+        /* Bottom Navigation Controls */
+        .nav-controls {
+            margin-top: 24px;
+            width: 100%;
+            max-width: 794px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 28px;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: #ffb3c1;
+            color: #141218;
+            border-color: #ffb3c1;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .nav-btn.primary {
+            background: #ff4d6d;
+            border-color: #ff4d6d;
+            color: #fff;
+        }
+
+        .nav-btn.primary:hover {
+            background: #ff758f;
+            color: #141218;
+        }
+
+        .right-nav-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-msg {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #ffb3c1;
+            min-height: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .a4-page {
+                padding: 28px 20px 26px 46px;
+                min-height: 780px;
+            }
+            .a4-page::before {
+                left: 32px;
+            }
+            .ruled-textarea,
+            .locked-note {
+                min-height: 440px;
+            }
+            .diary-header h1 {
+                font-size: 1.9rem;
+            }
+            .limit-hint {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="diary-header">
+        <h1>Meri Mahi</h1>
+        <div class="header-meta">
+            <a href="index.html" class="back-home">&#8592; Back to Countdown</a>
+            <span id="pageCounter">Page 1 of 2</span>
+            <span id="saveBadge" class="save-badge locked">Locked</span>
+        </div>
+    </header>
+
+    <main class="page-stage">
+        <article class="a4-page" id="diaryPage">
+            <div class="page-top-bar">
+                <span class="page-number-label" id="pageNumberLabel">Page 1</span>
+                <input type="text" id="dateInput" class="date-input" placeholder="Date: DD / MM / YYYY" />
+            </div>
+
+            <div id="page1LockedNote" class="locked-note">Ye kya hmesa betuke sawal krti rehti. Poochti aise jaise jawab janti hi nhi. Sb pta hai tumhe fir v anjani banti ho, mujhe pareshan krne ke naye naye bahane dhundti ho. Kya lgta ki mai nhi samajhta? Tumhe tumse bhi jyaada janta hu. Tmhari saari sararte yaad krke rkha hu. Pr kuch bolunga nhi kyu mujhe pasand hai tmhare nakhre jhelna. Tumhara gussa jhelna. Fir mere gussa ho jane pr mnana. Nhi hai mere zindagi me kuch achha tmhare alawa, tmhare in harkato ke bina mai hu poora adhura.</div>
+
+            <textarea
+                id="diaryText"
+                class="ruled-textarea"
+                placeholder="Write whatever is in your heart..."
+                style="display: none;"
+            ></textarea>
+
+            <div class="media-attachments">
+                <div class="attachment-card" id="pictureCard" style="display: none;">
+                    <div class="attachment-header">
+                        <span>Attached Picture (1/1)</span>
+                        <button type="button" class="remove-media-btn" id="removePicBtn">Remove Picture</button>
+                    </div>
+                    <img id="pageImage" alt="Diary attachment" />
+                </div>
+
+                <div class="attachment-card" id="voiceCard" style="display: none;">
+                    <div class="attachment-header">
+                        <span>Attached Voice (1/1)</span>
+                        <button type="button" class="remove-media-btn" id="removeVoiceBtn">Remove Voice</button>
+                    </div>
+                    <audio id="pageAudio" controls></audio>
+                </div>
+            </div>
+
+            <div class="media-toolbar" id="mediaToolbar">
+                <!-- Picture Input -->
+                <input type="file" id="picInput" accept="image/*" hidden />
+                <button type="button" class="tool-btn" id="addPicBtn">📷 Add Picture</button>
+
+                <!-- Voice Recording & Upload -->
+                <button type="button" class="tool-btn" id="recordVoiceBtn">🎙️ Record Voice</button>
+                <input type="file" id="voiceInput" accept="audio/*" hidden />
+                <button type="button" class="tool-btn" id="uploadVoiceBtn">🔊 Upload Voice</button>
+
+                <span class="limit-hint">Max 1 picture &amp; 1 voice per page</span>
+            </div>
+        </article>
+    </main>
+
+    <nav class="nav-controls" aria-label="Diary page navigation">
+        <button type="button" class="nav-btn" id="prevBtn">&#8592; Previous Page</button>
+
+        <div class="right-nav-group" id="rightNavGroup">
+            <button type="button" class="nav-btn primary" id="nextBtn">Next Page &#8594;</button>
+            <button type="button" class="nav-btn" id="goFirstBtn" style="display: none;">&#8634; Go to First Page</button>
+            <button type="button" class="nav-btn primary" id="addPageBtn" style="display: none;">&#43; Add New Page</button>
+        </div>
+    </nav>
+
+    <p class="status-msg" id="statusMsg"></p>
+
+    <script>
+        const FIXED_PAGE_1_TEXT =
+            'Ye kya hmesa betuke sawal krti rehti. Poochti aise jaise jawab janti hi nhi. Sb pta hai tumhe fir v anjani banti ho, mujhe pareshan krne ke naye naye bahane dhundti ho. Kya lgta ki mai nhi samajhta? Tumhe tumse bhi jyaada janta hu. Tmhari saari sararte yaad krke rkha hu. Pr kuch bolunga nhi kyu mujhe pasand hai tmhare nakhre jhelna. Tumhara gussa jhelna. Fir mere gussa ho jane pr mnana. Nhi hai mere zindagi me kuch achha tmhare alawa, tmhare in harkato ke bina mai hu poora adhura.';
+
+        // --- IndexedDB Storage Setup (Saves text, images & voice permanently in browser) ---
+        const DB_NAME = 'MeriMahiDiaryDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'pages';
+
+        let db = null;
+        let pages = [];
+        let currentIndex = 0;
+        let saveTimer = null;
+
+        // Voice recording state
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let activeStream = null;
+
+        // UI elements
+        const diaryPageEl = document.getElementById('diaryPage');
+        const pageCounterEl = document.getElementById('pageCounter');
+        const pageNumberLabelEl = document.getElementById('pageNumberLabel');
+        const saveBadgeEl = document.getElementById('saveBadge');
+        const dateInputEl = document.getElementById('dateInput');
+        const page1LockedNoteEl = document.getElementById('page1LockedNote');
+        const diaryTextEl = document.getElementById('diaryText');
+        const mediaToolbarEl = document.getElementById('mediaToolbar');
+
+        const pictureCardEl = document.getElementById('pictureCard');
+        const pageImageEl = document.getElementById('pageImage');
+        const picInputEl = document.getElementById('picInput');
+        const addPicBtnEl = document.getElementById('addPicBtn');
+        const removePicBtnEl = document.getElementById('removePicBtn');
+
+        const voiceCardEl = document.getElementById('voiceCard');
+        const pageAudioEl = document.getElementById('pageAudio');
+        const recordVoiceBtnEl = document.getElementById('recordVoiceBtn');
+        const voiceInputEl = document.getElementById('voiceInput');
+        const uploadVoiceBtnEl = document.getElementById('uploadVoiceBtn');
+        const removeVoiceBtnEl = document.getElementById('removeVoiceBtn');
+
+        const prevBtnEl = document.getElementById('prevBtn');
+        const nextBtnEl = document.getElementById('nextBtn');
+        const goFirstBtnEl = document.getElementById('goFirstBtn');
+        const addPageBtnEl = document.getElementById('addPageBtn');
+        const statusMsgEl = document.getElementById('statusMsg');
+
+        function isPage1Locked() {
+            return currentIndex === 0;
+        }
+
+        function setStatus(msg) {
+            statusMsgEl.textContent = msg;
+            if (msg) {
+                setTimeout(() => {
+                    if (statusMsgEl.textContent === msg) statusMsgEl.textContent = '';
+                }, 3500);
+            }
+        }
+
+        function setSaveBadge(text, locked = false) {
+            saveBadgeEl.textContent = text;
+            saveBadgeEl.classList.toggle('locked', locked);
+        }
+
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+
+                request.onsuccess = (e) => resolve(e.target.result);
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function loadAllPages() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.getAll();
+                request.onsuccess = () => {
+                    const result = request.result.sort((a, b) => a.id - b.id);
+                    resolve(result);
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function savePageToDB(page) {
+            if (page.id === 1) {
+                page.text = FIXED_PAGE_1_TEXT;
+                page.imageData = null;
+                page.voiceData = null;
+            }
+            setSaveBadge('Saving...');
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.put(page);
+                request.onsuccess = () => {
+                    if (currentIndex === 0) {
+                        setSaveBadge('Locked', true);
+                    } else {
+                        setSaveBadge('Saved', false);
+                    }
+                    resolve();
+                };
+                request.onerror = () => {
+                    setSaveBadge('Save Error', false);
+                    reject(request.error);
+                };
+            });
+        }
+
+        function createEmptyPage(id) {
+            return {
+                id,
+                date: '',
+                text: id === 1 ? FIXED_PAGE_1_TEXT : '',
+                imageData: null,
+                voiceData: null
+            };
+        }
+
+        // Render active page
+        function renderPage(animate = false) {
+            const applyContent = () => {
+                const page = pages[currentIndex];
+                const total = pages.length;
+                const locked = isPage1Locked();
+
+                pageCounterEl.textContent = `Page ${currentIndex + 1} of ${total}`;
+                pageNumberLabelEl.textContent = `Page ${currentIndex + 1}`;
+                dateInputEl.value = page.date || '';
+                dateInputEl.readOnly = locked;
+
+                if (locked) {
+                    page1LockedNoteEl.textContent = FIXED_PAGE_1_TEXT;
+                    page1LockedNoteEl.style.display = 'block';
+                    diaryTextEl.style.display = 'none';
+                    mediaToolbarEl.style.display = 'none';
+                    removePicBtnEl.style.display = 'none';
+                    removeVoiceBtnEl.style.display = 'none';
+                    setSaveBadge('Locked', true);
+                } else {
+                    page1LockedNoteEl.style.display = 'none';
+                    diaryTextEl.style.display = 'block';
+                    diaryTextEl.value = page.text || '';
+                    mediaToolbarEl.style.display = 'flex';
+                    removePicBtnEl.style.display = 'inline-block';
+                    removeVoiceBtnEl.style.display = 'inline-block';
+                    setSaveBadge('Saved', false);
+                }
+
+                // Picture display (max 1)
+                if (!locked && page.imageData) {
+                    pageImageEl.src = page.imageData;
+                    pictureCardEl.style.display = 'block';
+                    addPicBtnEl.disabled = true;
+                    addPicBtnEl.textContent = '📷 Picture Added (1/1)';
+                } else {
+                    pageImageEl.removeAttribute('src');
+                    pictureCardEl.style.display = 'none';
+                    addPicBtnEl.disabled = false;
+                    addPicBtnEl.textContent = '📷 Add Picture';
+                }
+
+                // Voice display (max 1)
+                if (!locked && page.voiceData) {
+                    pageAudioEl.src = page.voiceData;
+                    voiceCardEl.style.display = 'block';
+                    recordVoiceBtnEl.disabled = true;
+                    uploadVoiceBtnEl.disabled = true;
+                } else {
+                    pageAudioEl.pause();
+                    pageAudioEl.removeAttribute('src');
+                    voiceCardEl.style.display = 'none';
+                    recordVoiceBtnEl.disabled = false;
+                    uploadVoiceBtnEl.disabled = false;
+                }
+
+                // Navigation buttons
+                prevBtnEl.disabled = currentIndex === 0;
+
+                const isLastPage = currentIndex === total - 1;
+                if (isLastPage) {
+                    nextBtnEl.style.display = 'none';
+                    goFirstBtnEl.style.display = 'inline-block';
+                    addPageBtnEl.style.display = 'inline-block';
+                } else {
+                    nextBtnEl.style.display = 'inline-block';
+                    goFirstBtnEl.style.display = 'none';
+                    addPageBtnEl.style.display = 'none';
+                }
+            };
+
+            if (animate) {
+                diaryPageEl.classList.add('turning');
+                setTimeout(() => {
+                    applyContent();
+                    diaryPageEl.classList.remove('turning');
+                }, 200);
+            } else {
+                applyContent();
+            }
+        }
+
+        function scheduleSaveCurrentPage() {
+            const page = pages[currentIndex];
+            page.date = dateInputEl.value;
+            if (!isPage1Locked()) {
+                page.text = diaryTextEl.value;
+            } else {
+                page.text = FIXED_PAGE_1_TEXT;
+            }
+            setSaveBadge('Saving...');
+
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                savePageToDB(page);
+            }, 350);
+        }
+
+        function stopRecordingIfActive() {
+            if (isRecording && mediaRecorder) {
+                mediaRecorder.stop();
+                isRecording = false;
+                recordVoiceBtnEl.classList.remove('recording');
+                recordVoiceBtnEl.textContent = '🎙️ Record Voice';
+            }
+        }
+
+        // --- Event Listeners ---
+        diaryTextEl.addEventListener('input', () => {
+            if (isPage1Locked()) return;
+            scheduleSaveCurrentPage();
+        });
+
+        dateInputEl.addEventListener('input', scheduleSaveCurrentPage);
+
+        // Navigation
+        prevBtnEl.addEventListener('click', () => {
+            stopRecordingIfActive();
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderPage(true);
+            }
+        });
+
+        nextBtnEl.addEventListener('click', () => {
+            stopRecordingIfActive();
+            if (currentIndex < pages.length - 1) {
+                currentIndex++;
+                renderPage(true);
+            }
+        });
+
+        goFirstBtnEl.addEventListener('click', () => {
+            stopRecordingIfActive();
+            currentIndex = 0;
+            renderPage(true);
+            setStatus('Moved to Page 1 (read-only).');
+        });
+
+        addPageBtnEl.addEventListener('click', async () => {
+            stopRecordingIfActive();
+            const newId = pages.length > 0 ? Math.max(...pages.map(p => p.id)) + 1 : 1;
+            const newPage = createEmptyPage(newId);
+            pages.push(newPage);
+            await savePageToDB(newPage);
+            currentIndex = pages.length - 1;
+            renderPage(true);
+            setStatus(`Added Page ${pages.length}!`);
+        });
+
+        // Picture Upload (Max 1 per page)
+        addPicBtnEl.addEventListener('click', () => {
+            if (isPage1Locked()) return;
+            if (pages[currentIndex].imageData) {
+                setStatus('Maximum 1 picture per page. Remove it first to replace.');
+                return;
+            }
+            picInputEl.click();
+        });
+
+        picInputEl.addEventListener('change', (e) => {
+            if (isPage1Locked()) return;
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                setStatus('Please select a valid image file.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (evt) => {
+                pages[currentIndex].imageData = evt.target.result;
+                await savePageToDB(pages[currentIndex]);
+                renderPage(false);
+                setStatus('Picture added and saved.');
+            };
+            reader.readAsDataURL(file);
+            picInputEl.value = '';
+        });
+
+        removePicBtnEl.addEventListener('click', async () => {
+            if (isPage1Locked()) return;
+            pages[currentIndex].imageData = null;
+            await savePageToDB(pages[currentIndex]);
+            renderPage(false);
+            setStatus('Picture removed.');
+        });
+
+        // Voice Upload (Max 1 per page)
+        uploadVoiceBtnEl.addEventListener('click', () => {
+            if (isPage1Locked()) return;
+            if (pages[currentIndex].voiceData) {
+                setStatus('Maximum 1 voice note per page. Remove it first to replace.');
+                return;
+            }
+            voiceInputEl.click();
+        });
+
+        voiceInputEl.addEventListener('change', (e) => {
+            if (isPage1Locked()) return;
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('audio/')) {
+                setStatus('Please select a valid audio file.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (evt) => {
+                pages[currentIndex].voiceData = evt.target.result;
+                await savePageToDB(pages[currentIndex]);
+                renderPage(false);
+                setStatus('Voice note added and saved.');
+            };
+            reader.readAsDataURL(file);
+            voiceInputEl.value = '';
+        });
+
+        // Voice Recording (Max 1 per page)
+        recordVoiceBtnEl.addEventListener('click', async () => {
+            if (isPage1Locked()) return;
+            if (pages[currentIndex].voiceData) {
+                setStatus('Maximum 1 voice note per page. Remove it first to record again.');
+                return;
+            }
+
+            if (!isRecording) {
+                try {
+                    activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(activeStream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) audioChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                        const reader = new FileReader();
+                        reader.onload = async (evt) => {
+                            pages[currentIndex].voiceData = evt.target.result;
+                            await savePageToDB(pages[currentIndex]);
+                            renderPage(false);
+                            setStatus('Voice recording saved.');
+                        };
+                        reader.readAsDataURL(audioBlob);
+
+                        if (activeStream) {
+                            activeStream.getTracks().forEach(track => track.stop());
+                            activeStream = null;
+                        }
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recordVoiceBtnEl.classList.add('recording');
+                    recordVoiceBtnEl.textContent = '⏹️ Stop Recording';
+                    uploadVoiceBtnEl.disabled = true;
+                    setStatus('Recording... click "Stop Recording" when finished.');
+                } catch (err) {
+                    setStatus('Microphone access denied or unavailable. Try "Upload Voice" instead.');
+                }
+            } else {
+                stopRecordingIfActive();
+            }
+        });
+
+        removeVoiceBtnEl.addEventListener('click', async () => {
+            if (isPage1Locked()) return;
+            pages[currentIndex].voiceData = null;
+            await savePageToDB(pages[currentIndex]);
+            renderPage(false);
+            setStatus('Voice note removed.');
+        });
+
+        // --- Initialize Diary ---
+        async function init() {
+            try {
+                db = await openDatabase();
+                pages = await loadAllPages();
+
+                // Initially create 2 pages on first visit
+                if (pages.length === 0) {
+                    const p1 = createEmptyPage(1);
+                    const p2 = createEmptyPage(2);
+                    pages = [p1, p2];
+                    await savePageToDB(p1);
+                    await savePageToDB(p2);
+                } else {
+                    // Enforce fixed Page 1 text even if an older IndexedDB entry existed
+                    const p1Index = pages.findIndex(p => p.id === 1);
+                    if (p1Index >= 0) {
+                        pages[p1Index].text = FIXED_PAGE_1_TEXT;
+                        pages[p1Index].imageData = null;
+                        pages[p1Index].voiceData = null;
+                        await savePageToDB(pages[p1Index]);
+                    }
+                }
+
+                renderPage(false);
+            } catch (err) {
+                console.error('Database error:', err);
+                setStatus('Could not load saved diary storage.');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
+

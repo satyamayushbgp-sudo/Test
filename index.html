@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>31 - Meri Mahi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 3D Canvas Container */
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* UI Overlay below the 3D text */
+        #ui-overlay {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            text-align: center;
+            width: 90%;
+            pointer-events: none; /* Allows dragging the 3D model behind empty space */
+        }
+
+        #countdown-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #teaser-text {
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 1px;
+            color: #ffb3c1;
+            text-shadow: 0 0 12px rgba(255, 77, 109, 0.5);
+        }
+
+        #countdown {
+            font-size: 2rem;
+            letter-spacing: 3px;
+            font-weight: 300;
+            color: #e0e0e0;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+
+        #welcome-section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            animation: fadeIn 1.5s ease-in-out forwards;
+            pointer-events: auto; /* Re-enables clicking on the arrow */
+        }
+
+        #welcome-section h1 {
+            font-size: 2.5rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 0 20px rgba(255, 192, 203, 0.6);
+        }
+
+        .arrow-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .arrow-btn:hover {
+            background-color: #ffffff;
+            color: #000000;
+            transform: translateX(8px);
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.8);
+        }
+
+        .hint {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            font-size: 0.85rem;
+            color: #555;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            #teaser-text { font-size: 1rem; }
+            #countdown { font-size: 1.4rem; }
+            #welcome-section h1 { font-size: 1.8rem; }
+        }
+    </style>
+
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div class="hint">Drag to rotate • Scroll/Pinch to zoom</div>
+    <div id="canvas-container"></div>
+
+    <div id="ui-overlay">
+        <div id="countdown-section">
+            <p id="teaser-text">A surprise awaits u my dear mahi, countdown ko khatam hone do!!!</p>
+            <div id="countdown">Loading...</div>
+        </div>
+
+        <div id="welcome-section">
+            <h1>Welcome to Meri Mahi</h1>
+            <a href="page2.html" class="arrow-btn" aria-label="Go to Page 2">&#8594;</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+        import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 1. 3D SCENE SETUP ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1, 14);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // OrbitControls for Rotating & Zooming
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = false;
+        controls.minDistance = 5;
+        controls.maxDistance = 30;
+        controls.target.set(0, 0.5, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+        keyLight.position.set(5, 10, 7);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.PointLight(0xff4d6d, 4, 50);
+        rimLight.position.set(-6, -2, -5);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0x4cc9f0, 3, 50);
+        fillLight.position.set(6, -3, 5);
+        scene.add(fillLight);
+
+        // Load 3D Font & Create "31"
+        const loader = new FontLoader();
+        let textMesh;
+
+        loader.load('https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', (font) => {
+            const geometry = new TextGeometry('31', {
+                font: font,
+                size: 4.5,
+                height: 1.2,
+                curveSegments: 12,
+                bevelEnabled: true,
+                bevelThickness: 0.15,
+                bevelSize: 0.1,
+                bevelOffset: 0,
+                bevelSegments: 5
+            });
+
+            // Center the text geometry
+            geometry.computeBoundingBox();
+            geometry.center();
+
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                metalness: 0.85,
+                roughness: 0.2
+            });
+
+            textMesh = new THREE.Mesh(geometry, material);
+            textMesh.position.y = 1.2; // Shift slightly up to make room for countdown
+            scene.add(textMesh);
+        });
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 2. COUNTDOWN LOGIC ---
+        const countdownSection = document.getElementById('countdown-section');
+        const countdownEl = document.getElementById('countdown');
+        const welcomeSection = document.getElementById('welcome-section');
+
+        const now = new Date();
+        // Targets Dec 31st of the current year at 00:00:00 (midnight starting Dec 31st)
+        let targetDate = new Date(now.getFullYear(), 11, 1, 0, 0, 0).getTime();
+
+        // TO TEST THE END STATE: Uncomment the line below to trigger a 5-second countdown
+        // targetDate = new Date().getTime() + 5000;
+
+        function updateCountdown() {
+            const currentTime = new Date().getTime();
+            const distance = targetDate - currentTime;
+
+            if (distance <= 0) {
+                countdownSection.style.display = 'none';
+                welcomeSection.style.display = 'flex';
+                clearInterval(timer);
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            const pad = (n) => String(n).padStart(2, '0');
+            countdownEl.textContent = `${pad(days)}d : ${pad(hours)}h : ${pad(minutes)}m : ${pad(seconds)}s`;
+        }
+
+        const timer = setInterval(updateCountdown, 1000);
+        updateCountdown();
+    </script>
+</body>
+</html>
